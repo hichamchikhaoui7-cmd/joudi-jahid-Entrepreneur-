@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Djoudi djahid — FTTH</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#0b1a12;--card:#12291c;--card2:#08130d;--tx:#ecfdf5;--mu:#94a3b8;--g:#16a34a;--b2:#2563eb;--y:#eab308;--r:#ef4444;--b:#234933}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Tahoma,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+    header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(11,26,18,.95);border-bottom:1px solid var(--b)}
+    h1{margin:0;font-size:1rem}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .pill{font-size:.76rem;padding:3px 10px;border-radius:999px;background:rgba(22,163,74,.16);border:1px solid rgba(34,197,94,.4);color:#86efac;font-weight:700}
+    .pill-y{font-size:.75rem;padding:3px 9px;border-radius:999px;background:var(--card2);border:1px solid var(--b);color:#fde047}
+    main{max-width:1080px;margin:0 auto;padding:12px;display:grid;gap:12px}
+    .box{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:12px;display:grid;gap:10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+    .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+    input,select,button{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--b);background:var(--card2);color:var(--tx);font-family:inherit;font-size:.9rem}
+    button{cursor:pointer;font-weight:700}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .g{background:var(--g);border:none;color:#fff}
+    .b2{background:var(--b2);border:none;color:#fff}
+    .y{background:rgba(234,179,8,.15);color:#fde047;border-color:rgba(234,179,8,.45)}
+    .r{background:transparent;color:#fca5a5;border-color:rgba(239,68,68,.45)}
+    .sm{width:auto;padding:6px 11px;font-size:.82rem}
+    .chips{display:flex;gap:6px;flex-wrap:wrap}
+    .chip{width:auto;border-radius:999px;padding:5px 12px;font-size:.82rem}
+    .chip.on{background:rgba(22,163,74,.22);border-color:var(--g);color:#86efac}
+    .col-card{background:var(--card2);border:1px solid var(--b);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+    .col-card.on{border-color:var(--y)}
+    .col-card .num{font-size:1.25rem;font-weight:800;color:#86efac;margin-top:4px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px}
+    .card{background:var(--card2);border:1px solid var(--b);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+    .card img{width:100%;height:180px;object-fit:cover;background:#040906}
+    .cb{padding:10px;display:grid;gap:6px;flex:1}
+    .tag-ok{font-size:.74rem;padding:2px 8px;border-radius:999px;
