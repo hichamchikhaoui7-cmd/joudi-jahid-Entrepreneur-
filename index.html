@@ -26,14 +26,197 @@
     .y{background:rgba(234,179,8,.15);color:#fde047;border-color:rgba(234,179,8,.45)}
     .r{background:transparent;color:#fca5a5;border-color:rgba(239,68,68,.45)}
     .sm{width:auto;padding:6px 11px;font-size:.82rem}
-    .chips{display:flex;gap:6px;flex-wrap:wrap}
-    .chip{width:auto;border-radius:999px;padding:5px 12px;font-size:.82rem}
-    .chip.on{background:rgba(22,163,74,.22);border-color:var(--g);color:#86efac}
     .col-card{background:var(--card2);border:1px solid var(--b);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
     .col-card.on{border-color:var(--y)}
     .col-card .num{font-size:1.25rem;font-weight:800;color:#86efac;margin-top:4px}
     .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px}
     .card{background:var(--card2);border:1px solid var(--b);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-    .card img{width:100%;height:180px;object-fit:cover;background:#040906}
+    .card img{width:100%;height:190px;object-fit:cover;background:#040906;cursor:pointer}
     .cb{padding:10px;display:grid;gap:6px;flex:1}
-    .tag-ok{font-size:.74rem;padding:2px 8px;border-radius:999px;
+    .tag-ok{font-size:.74rem;padding:2px 8px;border-radius:999px;background:rgba(22,163,74,.2);color:#86efac;width:fit-content}
+    .mu{color:var(--mu);font-size:.82rem}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Djoudi djahid — FTTH</h1>
+  <div class="row">
+    <span class="pill" id="connStatus">جاري الاتصال...</span>
+    <span class="pill-y">الإجمالي: <b id="totalCount">0</b></span>
+  </div>
+</header>
+
+<main>
+  <!-- نموذج الإضافة ورفع الصورة -->
+  <section class="box">
+    <div style="font-weight:700">إضافة عمل جديد مع صورة</div>
+    <div class="grid">
+      <input id="ods" placeholder="رقم ODS" />
+      <select id="member">
+        <option value="حسام">حسام</option>
+        <option value="حمادي">حمادي</option>
+        <option value="هشام">هشام</option>
+      </select>
+      <input id="beneficiary" placeholder="اسم المستفيد (اختياري)" />
+      <input id="pon" placeholder="PON (اختياري)" />
+      <input id="kit" placeholder="Kit (اختياري)" />
+      <input id="imgFile" type="file" accept="image/*" />
+    </div>
+    <button class="g" id="saveBtn">حفظ ومشاركة مع الفريق</button>
+    <div class="mu" id="msg"></div>
+  </section>
+
+  <!-- إحصائيات الأعضاء -->
+  <section class="box">
+    <div style="font-weight:700">مجموع الأعمال بالأسماء (المركّبة ✓)</div>
+    <div class="cols" id="memberStats"></div>
+  </section>
+
+  <!-- البحث والعرض -->
+  <section class="box">
+    <div class="row" style="justify-content:space-between">
+      <input id="search" placeholder="بحث (ODS, مستفيد, PON, Kit, اسم...)" style="flex:1;min-width:220px" />
+      <button class="sm y" id="refreshBtn">تحديث</button>
+    </div>
+    <div class="cards" id="cardsList"></div>
+  </section>
+</main>
+
+<script>
+  // === بدّل هاذ السطرين بمعلومات مشروعك في Supabase ===
+  const SUPABASE_URL = "https://xdiqijzqmsuhvujlumot.supabase.co";
+  const SUPABASE_KEY = "Sb_publishable_smRuLx88kzHq6LMAj7pvwQ_Frx4DxSZ";
+  const BUCKET_NAME  = "ftth-images";
+  // ===================================================
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const MEMBERS = ["حسام", "حمادي", "هشام"];
+  let allRows = [];
+  let activeMember = "";
+
+  const $ = (id) => document.getElementById(id);
+
+  async function loadData() {
+    $("connStatus").textContent = "جاري التحميل...";
+    const { data, error } = await db
+      .from("ftth_entries")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      $("connStatus").textContent = "خطأ في الاتصال";
+      $("msg").textContent = "تأكد من إعداد الجدول والـ Keys: " + error.message;
+      return;
+    }
+
+    $("connStatus").textContent = "متصل (مباشر للجميع)";
+    allRows = data || [];
+    render();
+  }
+
+  function render() {
+    const q = $("search").value.trim().toLowerCase();
+    const filtered = allRows.filter((r) => {
+      const matchMember = !activeMember || r.member === activeMember;
+      const text = `${r.ods||""} ${r.member||""} ${r.beneficiary||""} ${r.pon||""} ${r.kit||""}`.toLowerCase();
+      return matchMember && (!q || text.includes(q));
+    });
+
+    $("totalCount").textContent = allRows.length;
+
+    // رسم أزرار الإحصائيات
+    let statsHtml = `<div class="col-card ${activeMember===""?"on":""}" onclick="setFilter('')">
+      <div>عرض الكل</div><div class="num">${allRows.length}</div></div>`;
+    for (const m of MEMBERS) {
+      const c = allRows.filter((r) => r.member === m).length;
+      statsHtml += `<div class="col-card ${activeMember===m?"on":""}" onclick="setFilter('${m}')">
+        <div>${m}</div><div class="num">${c}</div></div>`;
+    }
+    $("memberStats").innerHTML = statsHtml;
+
+    // رسم الكروت مع الصور
+    if (!filtered.length) {
+      $("cardsList").innerHTML = `<div class="mu">لا توجد بيانات حالياً.</div>`;
+      return;
+    }
+
+    $("cardsList").innerHTML = filtered.map((r) => `
+      <div class="card">
+        ${r.image_url ? `<img src="${r.image_url}" alt="صورة العمل" onclick="window.open('${r.image_url}','_blank')" />` : `<div style="height:120px;display:grid;place-items:center;color:#64748b">بدون صورة</div>`}
+        <div class="cb">
+          <span class="tag-ok">تم التركيب من طرف ${r.member || "-"}</span>
+          <div><b>ODS:</b> ${r.ods || "-"}</div>
+          ${r.beneficiary ? `<div><b>المستفيد:</b> ${r.beneficiary}</div>` : ""}
+          ${r.pon ? `<div class="mu"><b>PON:</b> ${r.pon}</div>` : ""}
+          ${r.kit ? `<div class="mu"><b>Kit:</b> ${r.kit}</div>` : ""}
+          <button class="r sm" onclick="deleteRow(${r.id})">حذف</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  window.setFilter = (m) => { activeMember = m; render(); };
+
+  window.deleteRow = async (id) => {
+    if (!confirm("تأكيد حذف هذا السجل؟")) return;
+    await db.from("ftth_entries").delete().eq("id", id);
+    loadData();
+  };
+
+  $("saveBtn").addEventListener("click", async () => {
+    const ods = $("ods").value.trim();
+    const member = $("member").value;
+    const beneficiary = $("beneficiary").value.trim();
+    const pon = $("pon").value.trim();
+    const kit = $("kit").value.trim();
+    const file = $("imgFile").files[0];
+
+    if (!ods && !file) {
+      $("msg").textContent = "اكتب رقم ODS أو اختر صورة على الأقل.";
+      return;
+    }
+
+    $("saveBtn").disabled = true;
+    $("msg").textContent = "جاري الرفع...";
+
+    let imageUrl = "";
+    if (file) {
+      const ext = file.name.split(".").pop();
+      const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: upErr } = await db.storage.from(BUCKET_NAME).upload(fileName, file);
+      if (upErr) {
+        $("msg").textContent = "خطأ في رفع الصورة: " + upErr.message;
+        $("saveBtn").disabled = false;
+        return;
+      }
+      const { data: pub } = db.storage.from(BUCKET_NAME).getPublicUrl(fileName);
+      imageUrl = pub.publicUrl;
+    }
+
+    const { error } = await db.from("ftth_entries").insert([{
+      ods, member, beneficiary, pon, kit, image_url: imageUrl
+    }]);
+
+    $("saveBtn").disabled = false;
+    if (error) {
+      $("msg").textContent = "خطأ في الحفظ: " + error.message;
+      return;
+    }
+
+    $("ods").value = "";
+    $("beneficiary").value = "";
+    $("pon").value = "";
+    $("kit").value = "";
+    $("imgFile").value = "";
+    $("msg").textContent = "تم الحفظ! الآن أي واحد يدخل السيت يشوفها مباشرة.";
+    loadData();
+  });
+
+  $("search").addEventListener("input", render);
+  $("refreshBtn").addEventListener("click", loadData);
+
+  loadData();
+</script>
+</body>
+</html>
